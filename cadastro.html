@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro de Produtos - Mercado de Cianorte</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; }
+        .container {
+            max-width: 850px;
+            margin: 30px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h1 { color: #006400; text-align: center; margin-bottom: 25px; }
+        label { display: block; margin: 12px 0 6px; font-weight: bold; }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+        .preview { margin: 15px 0; text-align: center; }
+        .preview img { max-width: 100%; max-height: 220px; border-radius: 8px; }
+        
+        button { background: #FFD700; color: #006400; padding: 12px; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; }
+        button:hover { background: #ffcc00; }
+
+        .btn-voltar { background: #006400; color: white; padding: 10px 20px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; margin-bottom: 20px; display: inline-block; }
+        .btn-voltar:hover { background: #004d00; }
+
+        .lista-cadastrados { margin-top: 50px; border-top: 2px solid #006400; padding-top: 25px; }
+        .lista-cadastrados h2 { color: #006400; text-align: center; }
+        .produto-item {
+            display: flex;
+            align-items: center;
+            background: #fafafa;
+            padding: 12px;
+            margin: 12px 0;
+            border-radius: 8px;
+            gap: 12px;
+        }
+        .produto-item img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; }
+        .btn-excluir {
+            background: #c62828;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn-excluir:hover { background: #b71c1c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="index.html"><button class="btn-voltar">← Voltar ao Início</button></a>
+
+        <h1>Cadastro de Produtos</h1>
+        
+        <form id="formCadastro">
+            <label>Tipo de Produto:</label>
+            <select id="tipo" required>
+                <option value="">Escolha o tipo...</option>
+                <option>Frutas</option>
+                <option>Legumes</option>
+                <option>Laticínios</option>
+                <option>Carnes</option>
+                <option>Grãos</option>
+                <option>Bebidas</option>
+                <option>Higiene</option>
+            </select>
+
+            <label>Nome do Produto:</label>
+            <input type="text" id="nome" placeholder="Ex: Banana Prata" required>
+
+            <label>Preço (R$):</label>
+            <input type="number" id="preco" step="0.01" placeholder="8.99" required>
+
+            <label>Foto do Produto:</label>
+            <input type="file" id="foto" accept="image/*" required>
+
+            <div class="preview" id="preview"></div>
+
+            <label>Descrição (opcional):</label>
+            <textarea id="descricao" rows="3"></textarea>
+
+            <button type="submit">Cadastrar Produto</button>
+        </form>
+
+        <div class="lista-cadastrados">
+            <h2>Produtos Cadastrados</h2>
+            <div id="listaCadastrados"></div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('formCadastro');
+        const inputFoto = document.getElementById('foto');
+        const preview = document.getElementById('preview');
+        const listaDiv = document.getElementById('listaCadastrados');
+
+        inputFoto.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.innerHTML = `<img src="${e.target.result}">`;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const file = inputFoto.files[0];
+            if (!file) return alert("Escolha uma foto!");
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                let produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+
+                const novo = {
+                    id: Date.now(),
+                    tipo: document.getElementById('tipo').value,
+                    nome: document.getElementById('nome').value,
+                    preco: document.getElementById('preco').value,
+                    descricao: document.getElementById('descricao').value,
+                    imagem: e.target.result
+                };
+
+                produtos.push(novo);
+                localStorage.setItem('produtos', JSON.stringify(produtos));
+
+                alert("Produto cadastrado!");
+                form.reset();
+                preview.innerHTML = "";
+                carregarLista();
+            };
+            reader.readAsDataURL(file);
+        });
+
+        function carregarLista() {
+            let produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+            listaDiv.innerHTML = "";
+
+            if (produtos.length === 0) {
+                listaDiv.innerHTML = "<p style='text-align:center;color:#666;padding:20px;'>Nenhum produto cadastrado.</p>";
+                return;
+            }
+
+            produtos.forEach(p => {
+                const div = document.createElement('div');
+                div.className = "produto-item";
+                div.innerHTML = `
+                    <img src="${p.imagem || 'https://via.placeholder.com/70'}" alt="${p.nome}">
+                    <div class="produto-info">
+                        <strong>${p.nome}</strong><br>
+                        ${p.tipo} - R$ ${parseFloat(p.preco || 0).toFixed(2)}
+                    </div>
+                    <button class="btn-excluir" data-id="${p.id}">Excluir</button>
+                `;
+                listaDiv.appendChild(div);
+            });
+
+            // Excluir com proteção
+            document.querySelectorAll('.btn-excluir').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (confirm("Excluir este produto?")) {
+                        let produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+                        const id = Number(this.getAttribute('data-id'));
+                        produtos = produtos.filter(item => Number(item.id) !== id);
+                        localStorage.setItem('produtos', JSON.stringify(produtos));
+                        carregarLista();
+                    }
+                });
+            });
+        }
+
+        window.onload = carregarLista;
+    </script>
+</body>
+</html>

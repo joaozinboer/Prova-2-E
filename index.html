@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mercado de Cianorte - Qualidade e Preço Justo</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .produtos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: scale(1.08);
+        }
+        .card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+        .card-content {
+            padding: 15px;
+            text-align: center;
+        }
+        .card-content h3 {
+            color: var(--verde);
+            margin-bottom: 5px;
+        }
+        .preco {
+            color: #d32f2f;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+        }
+        .modal-content img {
+            width: 100%;
+            max-height: 350px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        .modal-content h2 {
+            color: var(--verde);
+            margin: 10px 0;
+        }
+        .modal-content p {
+            font-size: 1.2em;
+            margin: 8px 0;
+        }
+        .close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #666;
+        }
+        .close:hover {
+            color: #d32f2f;
+        }
+        .sem-produtos {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.2em;
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>MERCADO DE CIANORTE</h1>
+        <nav>
+            <a href="index.html">Início</a>
+            <a href="cadastro.html">Cadastrar Produto</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="hero">
+            <h2>Bem-vindo ao Mercado de Cianorte!</h2>
+            <p style="font-size: 1.4em; margin-top: 15px;">
+                O melhor da região em qualidade e preço
+            </p>
+            <a href="cadastro.html">
+                <button style="margin-top: 25px; width: auto; padding: 15px 40px;">
+                    Cadastrar Novo Produto
+                </button>
+            </a>
+        </div>
+
+        <h2 style="text-align: center; color: var(--verde); margin: 40px 0 20px 0;">
+            Produtos Cadastrados
+        </h2>
+
+        <div class="produtos" id="listaProdutos">
+            <!-- Produtos carregados via JavaScript -->
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <span class="close" onclick="fecharModal()">&times;</span>
+            <img id="modalImagem" src="" alt="">
+            <h2 id="modalNome"></h2>
+            <p><strong id="modalTipo"></strong></p>
+            <p class="preco" id="modalPreco"></p>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2025 - Mercado de Cianorte • Rua Dom Pedro II, 1550 - Cianorte - PR</p>
+        <p>Prof. Denis • Avaliação de Front End • 2º C</p>
+    </footer>
+
+    <script>
+        const modal = document.getElementById('modal');
+        const modalImagem = document.getElementById('modalImagem');
+        const modalNome = document.getElementById('modalNome');
+        const modalTipo = document.getElementById('modalTipo');
+        const modalPreco = document.getElementById('modalPreco');
+
+        function abrirModal(produto) {
+            modalImagem.src = `https://source.unsplash.com/800x600/?${produto.nome.toLowerCase().replace(/ /g, '')}`;
+            modalNome.textContent = produto.nome;
+            modalTipo.textContent = produto.tipo;
+            modalPreco.textContent = `R$ ${parseFloat(produto.preco).toFixed(2)}`;
+            modal.style.display = 'flex';
+        }
+
+        function fecharModal() {
+            modal.style.display = 'none';
+        }
+
+        // Fechar modal clicando fora da imagem
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) fecharModal();
+        });
+
+        function carregarProdutosNaHome() {
+            const container = document.getElementById('listaProdutos');
+            const produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+
+            container.innerHTML = '';
+
+            if (produtos.length === 0) {
+                container.innerHTML = `
+                    <div class="sem-produtos">
+                        <p>Nenhum produto cadastrado ainda.</p>
+                        <p><a href="cadastro.html" style="color: var(--verde);">Clique aqui para cadastrar o primeiro produto</a></p>
+                    </div>`;
+                return;
+            }
+
+            produtos.forEach(produto => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                    <img src="https://source.unsplash.com/random/300x200/?${produto.nome.toLowerCase().replace(/ /g, '')}" 
+                         alt="${produto.nome}">
+                    <div class="card-content">
+                        <h3>${produto.nome}</h3>
+                        <p><strong>${produto.tipo}</strong></p>
+                        <p class="preco">R$ ${parseFloat(produto.preco).toFixed(2)}</p>
+                    </div>
+                `;
+                card.onclick = () => abrirModal(produto);
+                container.appendChild(card);
+            });
+        }
+        function carregarProdutosNaHome() {
+    const container = document.getElementById('listaProdutos');
+    const produtos = JSON.parse(localStorage.getItem('produtos')) || [];
+    container.innerHTML = '';
+
+    if (produtos.length === 0) {
+        container.innerHTML = `
+            <div class="sem-produtos">
+                <p>Nenhum produto cadastrado ainda.</p>
+                <p><a href="cadastro.html" style="color: var(--verde);">Clique aqui para cadastrar o primeiro produto</a></p>
+            </div>`;
+        return;
+    }
+
+    produtos.forEach(produto => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        
+        card.innerHTML = `
+            <img src="${produto.imagem}" alt="${produto.nome}">
+            <div class="card-content">
+                <h3>${produto.nome}</h3>
+                <p><strong>${produto.tipo}</strong></p>
+                <p class="preco">R$ ${parseFloat(produto.preco).toFixed(2)}</p>
+            </div>
+        `;
+        
+        card.onclick = () => abrirModal(produto);
+        container.appendChild(card);
+    });
+}
+
+function abrirModal(produto) {
+    modalImagem.src = produto.imagem;           // Usa a foto real
+    modalNome.textContent = produto.nome;
+    modalTipo.textContent = produto.tipo;
+    modalPreco.textContent = `R$ ${parseFloat(produto.preco).toFixed(2)}`;
+    modal.style.display = 'flex';
+}
+        // Carregar produtos ao abrir a página
+        window.onload = carregarProdutosNaHome;
+    </script>
+</body>
+</html>
